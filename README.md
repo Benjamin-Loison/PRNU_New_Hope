@@ -9,4 +9,4 @@ Sorted resolution of models:
 - Samsung Galaxy S25 Ultra: 3000x4000
 - Apple iPhone 17 Pro Max: 4284x5712
 
-[Implementation (except $\Delta$sPCE computation)](https://www.ipol.im/pub/pre/662/), $\Delta$sPCE computation and plot in [`visualization/`](visualization/).
+[Implementation (except $`\Delta`$sPCE computation)](https://www.ipol.im/pub/pre/662/), $`\Delta`$sPCE computation and plot in [`visualization/`](visualization/).
