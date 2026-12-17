@@ -1,38 +1,75 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 import json
 import os
-import urllib.request
 from tqdm import tqdm
+import requests
+import re
+
+# Changing `IMPERSONATE` (or first half of IPv4) helps avoiding HTTP code 429
+# Possible values: `None`, `''`, `'firefox'`, `'chrome'`, `'edge'`, `'safari'` and `'tor'`
+IMPERSONATE = None
+if IMPERSONATE is not None:
+    import curl_cffi
+
+    session = curl_cffi.Session(impersonate = IMPERSONATE)
+else:
+    session = requests.Session()
 
 with open('flickr.json') as f:
     models = json.load(f)
 
-ORIGINAL_SECRET_KEY = 'original secret'
+text = requests.get('https://www.flickr.com/cameras').text
+apiKey = re.search(r'\\"initialSiteKey\\":\\"([0-9a-f]{32})\\"', text).group(1)
+
+URL = 'https://api.flickr.com/services/rest'
+
+params = {
+    'method': 'flickr.photos.getLargeSizes',
+    'api_key': apiKey,
+    'format': 'json',
+    'nojsoncallback': 1,
+    'hermes': 1,
+}
+
+def createFolder(folder):
+    os.makedirs(folder, exist_ok = True)
+
+# If face 429, then consider above `IMPERSONATE`.
+def download(url, filePath):
+    response = session.get(url)
+    content = response.content
+
+    with open(filePath, 'wb') as f:
+        f.write(content)
 
 for model in models:
-    os.mkdir(model)
+    createFolder(model)
     print(f'{model=}')
     softwares = models[model]
     for software in softwares:
         softwareFolder = f'{model}/{software}'
-        os.mkdir(softwareFolder)
+        createFolder(softwareFolder)
         print(f'{software=}')
         users = softwares[software]
         for user in users:
             print(f'{user=}')
             userFolder = f'{softwareFolder}/{user}'
-            os.mkdir(userFolder)
+            createFolder(userFolder)
             photos = users[user]
             for photo in tqdm(photos):
                 print(f'{photo=}')
                 photoId = photo['photo id']
-                if ORIGINAL_SECRET_KEY in photo:
-                    filePath = f'{userFolder}/{photoId}.jpg'
-                    originalSecret = photo[ORIGINAL_SECRET_KEY]
-                    quality = 'o'
-                    url = f'https://www.flickr.com/photo_download.gne?id={photoId}&secret={originalSecret}&size={quality}&source=photoPageEngagement'
-                    try:
-                        urllib.request.urlretrieve(url, filePath)
-                    except urllib.error.HTTPError:
-                        print(f'{user=} {photo=} error')
+                filePath = f'{userFolder}/{photoId}.jpg'
+                if not os.path.isfile(filePath):
+                    params['photo_id'] = photoId
+                    data = session.get(URL, params = params).json()
+                    for size in data['sizes']['size']:
+                        url = size['source']
+                        if size['label'] == 'Original':
+                            download(url, filePath)
+                            break
+                    else:
+                        print('Original size not found!')
+                        # Below code allows downloading same resolution but lower quality version
+                        #download(url, filePath)
