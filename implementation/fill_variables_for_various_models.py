@@ -78,15 +78,6 @@ def fillsPCEVariables():
 
     users = os.listdir()
 
-    #for user in [1, 7]:
-    #    users.remove(str(user))
-
-    '''
-    if MODEL == SAMSUNG_GALAXY_S25_PLUS:
-        users.remove('142839480@N05')
-    elif MODEL == APPLE_IPHONE_17_PRO_MAX:
-        users.remove('195460786@N06')
-    '''
     '''
     sameInstanceCorrelations = []
     differentInstancesCorrelations = []
@@ -225,64 +216,6 @@ for photoDifferentInstancesCorrelations in differentInstancesCorrelationsByPhoto
 actualDifferentInstancesCorrelationsByModel[MODEL] = differentInstancesCorrelationsTmp
 
 ##
-
-"""
-#WANTED_FALSE_POSITIVE_RATE = 10 ** (-1)
-SPCE_DIFFERENCE_THRESHOLD = 10 ** 9
-
-isPositive = lambda sPCEDifference: sPCEDifference > 0
-
-positives = len(list(filter(isPositive, sPCEDifferences)))
-negatives = len(list(filter(lambda sPCEDifference: not isPositive(sPCEDifference), sPCEDifferences)))
-
-truePositives = positives
-falsePositives = negatives
-#falseNegatives = 0
-
-CLASS_THRESHOLD = 0
-
-for sPCEDifference in sorted(sPCEDifferences):
-    truePositiveRate = truePositives / positives
-    falsePositiveRate = falsePositives / negatives
-    print(f'{truePositiveRate=}')
-    print(f'{falsePositiveRate=}')
-    '''
-    if sPCEDifference > SPCE_DIFFERENCE_THRESHOLD:
-        if sPCEDifference > CLASS_THRESHOLD:
-            # Predict positive
-            # TP stays TP
-            pass
-        else:
-            # Predict negative
-            # TP becomes FN
-            print('TP becomes FN')
-            truePositives -= 1
-            #falseNegatives += 1
-    else:
-        if sPCEDifference > CLASS_THRESHOLD:
-            # Predict positive
-            print('FP becomes TN')
-            # FP becomes TN
-            # We don't track TN
-            falsePositives -= 1
-        else:
-            # Predict negative
-            # TN stays TN
-            pass
-    '''
-    if sPCEDifference > 0:#SPCE_DIFFERENCE_THRESHOLD:
-        truePositives -= 1
-    else:
-        falsePositives -= 1
-
-
-    truePositiveRate = truePositives / positives
-    falsePositiveRate = falsePositives / negatives
-    print(f'{truePositiveRate=}')
-    print(f'{falsePositiveRate=}')
-    #if sPCEDifference > 0:
-    #    break
-"""
 
 from enum import Enum, auto
 from decimal import Decimal
@@ -537,78 +470,6 @@ def ROCCurve(metrics = None):
 
 ##
 
-DELTA_SPCE_TPR = [
-    77.5,
-    60.0,
-    44.0,
-    63.3,
-    70.0,
-    90.0,
-    93.8,
-    77.5,
-]
-
-DELTA_SPCE_TPR = map(lambda x: x / 100, DELTA_SPCE_TPR)
-
-'''
-differences = []
-for truePositiveRateAtLowestFalsePositiveRate, deltaSPCETPR in zip(truePositiveRateAtLowestFalsePositiveRates, DELTA_SPCE_TPR):
-    differences += [truePositiveRateAtLowestFalsePositiveRate * 100 - deltaSPCETPR]
-'''
-
-def getDifferences(firstElements, secondElements):
-    differences = []
-    for firstElement, secondElement in zip(firstElements, secondElements):
-        if firstElement != 0:
-            differences += [round(firstElement - secondElement, 2)]
-        #else:
-    return differences
-
-differences = getDifferences(truePositiveRateAtLowestFalsePositiveRates[r'$\Delta$sPCE'], truePositiveRateAtLowestFalsePositiveRates['Pearson'])
-
-print('Tested metric - Pearson:\n')
-
-print(f'{differences=}')
-print(f'{np.mean(differences)=}')#
-
-differences = getDifferences(truePositiveRateAtLowestFalsePositiveRates[r'$\Delta$sPCE'], DELTA_SPCE_TPR)
-
-print()
-
-print('Tested metric - article delta sPCE:\n')
-
-print(f'{differences=}')
-print(f'{np.mean(differences)=}')#sum
-
-##
-
-import numpy as np
-
-wrongGuess = 0
-
-for photoId in sameInstanceCorrelationByPhotoId:
-    photoSameInstanceCorrelation = sameInstanceCorrelationByPhotoId[photoId]
-    photoDifferentInstancesCorrelations = differentInstancesCorrelationsByPhotoId[photoId]
-    print(f'{photoSameInstanceCorrelation=}')
-    print(f'{photoDifferentInstancesCorrelations=}')
-    ICsPCE = photoSameInstanceCorrelation / np.mean(photoDifferentInstancesCorrelations)
-    print(f'{ICsPCE=}')
-    '''
-    for photoDifferentInstancesCorrelation in photoDifferentInstancesCorrelations:
-        if photoDifferentInstancesCorrelation > photoSameInstanceCorrelation:
-            raise Exception()
-    '''
-    if ICsPCE < 1:
-        wrongGuess += 1
-        print('WRONG')
-        #raise Exception()
-    print()
-
-print(f'{len(sameInstanceCorrelationByPhotoId)=}')
-print(f'{wrongGuess / len(sameInstanceCorrelationByPhotoId)=}')
-
-##
-
 sameInstanceCorrelationByPhotoId =
 differentInstancesCorrelationsByPhotoId
 
@@ -636,19 +497,7 @@ def fillICsPCEVariables():
         for photoCorrelationIndex in range(len(photoCorrelations)):
             photoSameInstanceCorrelation = photoCorrelations[photoCorrelationIndex]
             photoDifferentInstancesCorrelations = photoCorrelations[:photoCorrelationIndex] + photoCorrelations[photoCorrelationIndex + 1:]
-            #print(f'{len(photoDifferentInstancesCorrelations)=}')
-            #ICsPCE = photoSameInstanceCorrelation / np.mean(photoDifferentInstancesCorrelations)
-            #ICsPCE = photoSameInstanceCorrelation / np.median(photoDifferentInstancesCorrelations)
-            print(f'{np.std(photoDifferentInstancesCorrelations)=}')
-            '''
-            if np.std(photoDifferentInstancesCorrelations) == 0:
-                ICsPCE = 0
-            else:
-            '''
-            #ICsPCE = np.mean(photoDifferentInstancesCorrelations)
             ICsPCE = (photoSameInstanceCorrelation - np.mean(photoDifferentInstancesCorrelations))
-            #ICsPCE = (photoSameInstanceCorrelation - np.median(photoDifferentInstancesCorrelations))
-            #ICsPCE = (photoSameInstanceCorrelation - np.mean(photoDifferentInstancesCorrelations)) / np.std(photoDifferentInstancesCorrelations)
 
             if photoCorrelationIndex == 0:
                 sameInstanceICsPCE += [ICsPCE]
@@ -677,16 +526,6 @@ def fillICsPCEVariables():
 
 sameInstanceCorrelationsByModel[MODEL] = sameInstanceICsPCE
 differentInstancesCorrelationsByModel[MODEL] = differentInstancesICsPCE
-
-## For aging iOS version
-
-# Apple\n
-MODEL = 'iPhone XS Max'
-MODELS = [MODEL]
-
-# Source?
-content = pyperclip.paste()
-correlations = getCorrelationsFromContent(content)
 
 ##
 
@@ -725,44 +564,19 @@ MODELS = [
 
 ##
 
-HOME = os.environ['HOME']
-METADATA_PROFILE_ZERO_MEAN = False
-IS_FLICKR_WILD = False
-
-#os.chdir(f'{HOME}/guess_model/testing/')
-
 for MODEL in MODELS:
     print(f'{MODEL=}')
-    #continue
-    '''
-    if IS_FLICKR_WILD:
-        newCwd = f'{HOME}/flickr_wild/spces/'
-    else:
-        newCwd = f'{HOME}/logs/{"" if METADATA_PROFILE_ZERO_MEAN else "no_"}metadata_profile_zero_mean/'
-        #newCwd = f'{HOME}/pearson/'
-        #newCwd = f'{HOME}/flickr_no_later_processing/logs/'
-        #newCwd = f'{HOME}/guess_model/testing/'
-    os.chdir(newCwd)
-    '''
     modelLines = MODEL.replace(' ', '_').splitlines()
     modelFolder = modelLines[0].lower()
 
-    #if IS_FLICKR_WILD:
-    newCwd = modelFolder
-    '''
+    if MODEL.startswith('Google'):
+        newCwd = f'google_pixel_10/{modelFolder}'
+        #newCwd = f'google_pixel_10_pro_xl/{modelFolder}'
     else:
-        if MODEL.startswith('Google'):
-            newCwd = f'google_pixel_10/{modelFolder}'
-            #newCwd = f'google_pixel_10_pro_xl/{modelFolder}'
-        else:
-            newCwd = f'{modelFolder}/{"_".join(modelLines[1:])}'
-    '''
-    #newCwd = f'{modelFolder}_natural_ultra'
-    newCwd = f'{modelFolder}_blank_natural_wide'
+        newCwd = f'{modelFolder}/{"_".join(modelLines[1:])}'
     os.chdir(newCwd)
 
     resetVariables()
     fillsPCEVariables()
     fillModelsPCEVariables()
     fillICsPCEVariables()
-    #break
