@@ -1,11 +1,20 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 import json
 import os
-import urllib.request
 from tqdm import tqdm
 import requests
 import re
+
+# Changing `IMPERSONATE` (or first half of IPv4) helps avoiding HTTP code 429
+# Possible values: `None`, `''`, `'firefox'`, `'chrome'`, `'edge'`, `'safari'` and `'tor'`
+IMPERSONATE = None
+if IMPERSONATE is not None:
+    import curl_cffi
+
+    session = curl_cffi.Session(impersonate = IMPERSONATE)
+else:
+    session = requests.Session()
 
 with open('flickr.json') as f:
     models = json.load(f)
@@ -23,28 +32,44 @@ params = {
     'hermes': 1,
 }
 
+def createFolder(folder):
+    os.makedirs(folder, exist_ok = True)
+
+# If face 429, then consider above `IMPERSONATE`.
+def download(url, filePath):
+    response = session.get(url)
+    content = response.content
+
+    with open(filePath, 'wb') as f:
+        f.write(content)
+
 for model in models:
-    os.mkdir(model)
+    createFolder(model)
     print(f'{model=}')
     softwares = models[model]
     for software in softwares:
         softwareFolder = f'{model}/{software}'
-        os.mkdir(softwareFolder)
+        createFolder(softwareFolder)
         print(f'{software=}')
         users = softwares[software]
         for user in users:
             print(f'{user=}')
             userFolder = f'{softwareFolder}/{user}'
-            os.mkdir(userFolder)
+            createFolder(userFolder)
             photos = users[user]
             for photo in tqdm(photos):
                 print(f'{photo=}')
                 photoId = photo['photo id']
-                params['photo_id'] = photoId
-                data = requests.get(URL, params = params).json()
-                for size in data['sizes']['size']:
-                    if size['label'] == 'Original':
+                filePath = f'{userFolder}/{photoId}.jpg'
+                if not os.path.isfile(filePath):
+                    params['photo_id'] = photoId
+                    data = session.get(URL, params = params).json()
+                    for size in data['sizes']['size']:
                         url = size['source']
-                        filePath = f'{userFolder}/{photoId}.jpg'
-                        urllib.request.urlretrieve(url, filePath)
-                        break
+                        if size['label'] == 'Original':
+                            download(url, filePath)
+                            break
+                    else:
+                        print('Original size not found!')
+                        # Below code allows downloading same resolution but lower quality version
+                        #download(url, filePath)
