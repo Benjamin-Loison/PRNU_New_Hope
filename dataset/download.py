@@ -25,12 +25,17 @@ apiKey = re.search(r'\\"initialSiteKey\\":\\"([0-9a-f]{32})\\"', text).group(1)
 URL = 'https://api.flickr.com/services/rest'
 
 params = {
-    'method': 'flickr.photos.getLargeSizes',
+    'method': 'flickr.photos.getInfo',
     'api_key': apiKey,
     'format': 'json',
-    'nojsoncallback': 1,
-    'hermes': 1,
+    'nojsoncallback': 1
 }
+
+COOKIES = {
+    'fmvt': '',
+}
+
+LARGE_SIZES_TOKEN = 'large_sizes_token'
 
 def createFolder(folder):
     os.makedirs(folder, exist_ok = True)
@@ -63,7 +68,12 @@ for model in models:
                 filePath = f'{userFolder}/{photoId}.jpg'
                 if not os.path.isfile(filePath):
                     params['photo_id'] = photoId
-                    data = session.get(URL, params = params).json()
+                    data = requests.get(URL, params = params, cookies = COOKIES).json()
+                    additionalParams = {
+                        'method': 'flickr.photos.getLargeSizes',
+                        LARGE_SIZES_TOKEN: data['photo'][LARGE_SIZES_TOKEN],
+                    }
+                    data = session.get(URL, params = params | additionalParams, cookies = COOKIES).json()
                     for size in data['sizes']['size']:
                         url = size['source']
                         if size['label'] == 'Original':
